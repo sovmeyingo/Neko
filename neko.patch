@@ -1,151 +1,76 @@
-diff --git a/Neko.example.toml b/Neko.example.toml
-new file mode 100644
-index 0000000..f0f9547
---- /dev/null
+diff --git a/opensteamtool.example.toml b/Neko.example.toml
+similarity index 90%
+rename from opensteamtool.example.toml
+rename to Neko.example.toml
+index e9f5dc6..f0f9547 100644
+--- a/opensteamtool.example.toml
 +++ b/Neko.example.toml
-@@ -0,0 +1,142 @@
+@@ -1,5 +1,5 @@
+-# opensteamtool.toml — OpenSteamTool configuration
+-# Place at: <Steam>/opensteamtool.toml
 +# Neko.toml — Neko configuration
 +# Place at: <Steam>/Neko.toml
-+# This file is loaded at startup and hot-reloaded after changes.
-+
-+[log]
-+# Log verbosity for all log files (Debug build only).
-+# Valid: trace, debug, info, warn, error
-+level = "debug"
-+
-+[manifest]
-+# Which upstream API to query for depot manifest request codes.
+ # This file is loaded at startup and hot-reloaded after changes.
+ 
+ [log]
+@@ -9,7 +9,7 @@ level = "debug"
+ 
+ [manifest]
+ # Which upstream API to query for depot manifest request codes.
+-#   "opensteamtool" → https://manifest.opensteamtool.com/{gid}   (default)
 +#   "neko" → https://manifest.opensteamtool.com/{gid}   (default)
-+#   "wudrm"         → http://gmrc.wudrm.com/manifest/{gid} (recommended for China users)
-+#   "steamrun"      → https://manifest.steam.run/api/manifest/{gid}
-+# If <Steam>/config/stplug-in/manifest.lua defines fetch_manifest_code(gid) or
-+# fetch_manifest_code_ex(app_id, depot_id, gid), those Lua functions take
-+# priority over the url setting below.
-+#
-+# --- manifest.lua reference ---
-+# The C++ side provides http_get(url [, headers]) and
-+# http_post(url, body [, headers]) to Lua scripts.  Both return
-+# (body_string, status_code) on success, or (nil, error_msg) on failure.
-+#
-+# -- Example: try wudrm (plain-text uint64), fall back to steamrun (JSON).
-+# -- Return a digit *string* to avoid double-precision loss > 2^53.
-+# function fetch_manifest_code(gid)
-+#     -- wudrm responds with e.g. "10570517747114638659"
-+#     local body, st = http_get("http://gmrc.wudrm.com/manifest/" .. gid)
-+#     if st == 200 and body then return body end
-+#     -- steamrun responds with {"content":"1666836470726104466"}
-+#     body, st = http_get("https://manifest.steam.run/api/manifest/" .. gid)
-+#     if st == 200 and body then
-+#         local code = body:match('"content":"(%d+)"')
-+#         if code then return code end
-+#     end
-+#     return nil
-+# end
-+#
-+# -- Extended variant with app_id and depot_id:
-+# function fetch_manifest_code_ex(app_id, depot_id, gid)
-+#     local body, st = http_get("https://your-api.com/manifest-code/" .. app_id .. "/" .. gid)
-+#     if st == 200 and body and body:match("^%d+$") then
-+#         return body
-+#     end
-+#     return nil
-+# end
+ #   "wudrm"         → http://gmrc.wudrm.com/manifest/{gid} (recommended for China users)
+ #   "steamrun"      → https://manifest.steam.run/api/manifest/{gid}
+ # If <Steam>/config/stplug-in/manifest.lua defines fetch_manifest_code(gid) or
+@@ -44,7 +44,7 @@ level = "debug"
+ #     end
+ #     return nil
+ # end
+-url = "opensteamtool"
 +url = "neko"
-+
-+# HTTP timeouts for manifest requests (milliseconds).
-+# timeout_resolve_ms  — DNS resolution        (default: 5000)
-+# timeout_connect_ms  — TCP handshake          (default: 5000)
-+# timeout_send_ms     — request transmission   (default: 10000)
-+# timeout_recv_ms     — response body download (default: 10000)
-+timeout_resolve_ms = 5000
-+timeout_connect_ms = 5000
-+timeout_send_ms    = 10000
-+timeout_recv_ms    = 10000
-+
-+[donate]
-+# Contribute manifest request codes for depots THIS account owns, so other users
-+# can download those games. Codes are minted on demand from your signed-in Steam
-+# session and posted immediately (never stored). Only depots you actually own are
-+# ever reported — the rest of your library is never uploaded. Set enabled = false
-+# to opt out completely.
-+enabled = true
-+# Archive base URL. Leave unset to use the built-in default (manifest.luastools.xyz).
-+# url = "https://manifest.luastools.xyz"
-+# Seconds to rest between mint cycles (min 30, default 30).
-+# interval_secs = 30
-+# How often to re-pull the (large) wanted list; minting still runs every cycle
-+# (default 300 = 5 min). Freshness within a cycle comes from a per-manifest check.
-+# wanted_refresh_secs = 300
-+# Max Steam code mints per cycle (default 25).
-+# max_mints_per_cycle = 25
-+# Minimum gap between consecutive Steam calls, ms — the real rate cap (default 2000).
-+# min_mint_interval_ms = 2000
-+# Total mints per Steam session; 0 = unlimited (default 0).
-+# max_mints_per_session = 0
-+
-+[stats]
+ 
+ # HTTP timeouts for manifest requests (milliseconds).
+ # timeout_resolve_ms  — DNS resolution        (default: 5000)
+@@ -78,13 +78,13 @@ enabled = true
+ # max_mints_per_session = 0
+ 
+ [stats]
+-# Automatically query https://stats.luastools.xyz/{appid} for a recommended
 +# Automatically query https://stats.opensteamtool.com/{appid} for a recommended
-+# SteamID when no Lua setStat(appid, "steamid") override exists.
-+# Priority: setStat > stats API when enabled and valid > hardcoded preset SteamID.
-+enable_api = true
-+
-+[update]
+ # SteamID when no Lua setStat(appid, "steamid") override exists.
+ # Priority: setStat > stats API when enabled and valid > hardcoded preset SteamID.
+ enable_api = true
+ 
+ [update]
+-# Check for a newer BetterSteamTools build on startup. When a newer build is
 +# Check for a newer build on startup. When a newer build is
-+# found it is downloaded, verified (SHA-256) and staged next to Steam; the new
-+# DLL loads on the next Steam launch. Set to false to disable the check entirely.
-+enabled = true
-+
-+# Additional Lua config directories (optional).
-+# Files are loaded after the default <Steam>/config/stplug-in folder.
-+# The default folder is always loaded last so user files take priority.
-+# Example — load a custom directory on another drive:
-+#   [lua]
-+#   paths = ["D:/my-steam-config/lua"]
-+[lua]
-+# paths = []
-+
-+# Optional library injection into game processes. Each [[inject]] entry is loaded
-+# when every condition it sets matches the launch.
-+# Example:
-+#   [[inject]]
+ # found it is downloaded, verified (SHA-256) and staged next to Steam; the new
+ # DLL loads on the next Steam launch. Set to false to disable the check entirely.
+ enabled = true
+@@ -102,7 +102,7 @@ enabled = true
+ # when every condition it sets matches the launch.
+ # Example:
+ #   [[inject]]
+-#   path = "OpenSteamToolHook.dll"      # bare name resolves next to steam.exe; absolute path used as-is
 +#   path = "NekoHook.dll"      # bare name resolves next to steam.exe; absolute path used as-is
-+#   when_cmdline = "-my_special_hook"   # optional: require this substring in the launch command (default: any)
-+#   when_appids = [1361510]             # optional: restrict to these appids (default: any)
-+#   all_games = false                   # optional: true injects into every game, false only into Lua-added games (default: false)
-+
-+[cloud]
-+# Optional Steam Cloud save redirection for unlocked ("lua") games, powered by
-+# CloudRedirect (https://github.com/Selectively11/CloudRedirect).
+ #   when_cmdline = "-my_special_hook"   # optional: require this substring in the launch command (default: any)
+ #   when_appids = [1361510]             # optional: restrict to these appids (default: any)
+ #   all_games = false                   # optional: true injects into every game, false only into Lua-added games (default: false)
+@@ -110,12 +110,12 @@ enabled = true
+ [cloud]
+ # Optional Steam Cloud save redirection for unlocked ("lua") games, powered by
+ # CloudRedirect (https://github.com/Selectively11/CloudRedirect).
+-# When enabled, OpenSteamTool loads cloud_redirect.dll inside Steam, registers
 +# When enabled, Neko loads cloud_redirect.dll inside Steam, registers
-+# every addappid() game as a redirected app, and routes their Steam Cloud RPCs
-+# through CloudRedirect's cloud-save engine.
-+#
-+# Provider sign-in (Google Drive / OneDrive / local folder) is still done through
+ # every addappid() game as a redirected app, and routes their Steam Cloud RPCs
+ # through CloudRedirect's cloud-save engine.
+ #
+ # Provider sign-in (Google Drive / OneDrive / local folder) is still done through
+-# CloudRedirect's own companion app — OpenSteamTool only hosts the DLL.
 +# CloudRedirect's own companion app — Neko only hosts the DLL.
-+enabled = false
-+# Path to cloud_redirect.dll. Absolute, or relative to the Steam root directory.
-+# Defaults to "<Steam>/cloud_redirect.dll" when unset.
-+# library = "cloud_redirect.dll"
-+
-+[remote]
-+# Optional metadata mirror(s). Leave unset to use the built-in mirror chain,
-+# which is tried in order until one responds:
-+#   1. https://raw.githubusercontent.com/madoiscool/steam-monitor/{channel}/{component}/{sha256}.toml
-+#   2. https://cdn.jsdelivr.net/gh/madoiscool/steam-monitor@{channel}/{component}/{sha256}.toml
-+#   3. https://git.lua.tools/luatools/steam-monitor/raw/branch/{channel}/{component}/{sha256}.toml
-+#
-+# url_template may be a single string OR an array of strings. When set, it
-+# REPLACES the built-in chain (the built-ins are not tried). Each entry must
-+# contain all three placeholders: {channel}, {component}, and {sha256}.
-+#
-+# Single custom mirror:
-+# url_template = "https://your.server/{channel}/{component}/{sha256}.toml"
-+#
-+# Multiple fallbacks (tried top to bottom):
-+# url_template = [
-+#   "https://git.lua.tools/luatools/steam-monitor/raw/branch/{channel}/{component}/{sha256}.toml",
-+#   "https://raw.githubusercontent.com/madoiscool/steam-monitor/{channel}/{component}/{sha256}.toml",
-+# ]
+ enabled = false
+ # Path to cloud_redirect.dll. Absolute, or relative to the Steam root directory.
+ # Defaults to "<Steam>/cloud_redirect.dll" when unset.
 diff --git a/README.md b/README.md
 index 60db824..7bc0980 100644
 --- a/README.md
@@ -610,7 +535,7 @@ index adac993..c2e257b 100644
  ## 免责声明
  本项目仅供研究和教育目的使用。你负责遵守当地法律、平台服务条款和软件许可证。
 diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
-index b4ad0e8..265d4b2 100644
+index cd6cccb..8382138 100644
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
 @@ -4,7 +4,7 @@ project(OpenSteamTool VERSION 1.0.0 LANGUAGES C CXX)
@@ -622,7 +547,7 @@ index b4ad0e8..265d4b2 100644
  
  # Allow CMAKE_MSVC_RUNTIME_LIBRARY to control runtime selection for all targets,
  # including dependencies pulled in via FetchContent.
-@@ -156,6 +156,8 @@ add_library(OpenSteamTool SHARED
+@@ -157,6 +157,8 @@ add_library(OpenSteamTool SHARED
      "${PROTO_GEN_DIR}/steam_messages.pb.cc"
  )
  
@@ -631,7 +556,7 @@ index b4ad0e8..265d4b2 100644
  # Header search path — per-config include directory
  target_include_directories(OpenSteamTool PRIVATE
      ${CMAKE_CURRENT_SOURCE_DIR}
-@@ -201,9 +203,15 @@ endif()
+@@ -202,9 +204,15 @@ endif()
  #   cmake -B build -DOST_ENABLE_UPDATER=OFF
  #
  # This is a compile-time cut, not a runtime setting: with it off, the updater is
@@ -649,10 +574,10 @@ index b4ad0e8..265d4b2 100644
      target_compile_definitions(OpenSteamTool PRIVATE OST_ENABLE_UPDATER)
  endif()
 diff --git a/src/Hook/Hooks_Manifest.cpp b/src/Hook/Hooks_Manifest.cpp
-index a0ddad1..fd50db7 100644
+index 6c8e0be..8139a5d 100644
 --- a/src/Hook/Hooks_Manifest.cpp
 +++ b/src/Hook/Hooks_Manifest.cpp
-@@ -104,7 +104,7 @@ namespace {
+@@ -105,7 +105,7 @@ namespace {
                  ++shown;
              }
  
@@ -1368,11 +1293,39 @@ index 72985a0..c8578a4 100644
      // The running DLL is write-locked while mapped, but NTFS allows renaming a loaded
      // image, so move it aside and write the new bytes at the canonical path.
      const std::string backup = selfDllPath + ".old";
+diff --git a/src/Utils/Update/ProxyHeal.cpp b/src/Utils/Update/ProxyHeal.cpp
+index b02e684..af57d84 100644
+--- a/src/Utils/Update/ProxyHeal.cpp
++++ b/src/Utils/Update/ProxyHeal.cpp
+@@ -7,6 +7,7 @@
+ 
+ #include <filesystem>
+ #include <fstream>
++#include <iterator>
+ #include <string>
+ #include <system_error>
+ 
+@@ -37,6 +38,15 @@ void EnsureDwmapiProxy(const std::string& steamInstallDir)
+             LOG_INFO("ProxyHeal: dwmapi.dll already up to date");
+             return;
+         }
++        // A different application may own this proxy. Only replace an older
++        // Neko loader; leave every other dwmapi.dll in place.
++        std::ifstream current(path, std::ios::binary);
++        if (!current) return;
++        const std::string bytes(std::istreambuf_iterator<char>{current}, {});
++        if (bytes.find("Neko.dll") == std::string::npos) {
++            LOG_WARN("ProxyHeal: existing dwmapi.dll is not a Neko loader; leaving it");
++            return;
++        }
+     }
+ 
+     // Replace it. The file may be mapped (on beta, SteamUI imports it), so it
 diff --git a/src/dllmain.cpp b/src/dllmain.cpp
-index 7110664..5cb92c6 100644
+index a8aa34e..1b18a01 100644
 --- a/src/dllmain.cpp
 +++ b/src/dllmain.cpp
-@@ -31,7 +31,19 @@ bool InitializeSteamComponents()
+@@ -32,7 +32,19 @@ bool InitializeSteamComponents()
      sprintf_s(SteamUIPath,     kRuntimePathCapacity, "%s\\steamui.dll",        SteamInstallPath);
      sprintf_s(DiversionPath,   kRuntimePathCapacity, "%s\\bin\\diversion.dll", SteamInstallPath);
      sprintf_s(LuaDir,          kRuntimePathCapacity, "%s\\config\\stplug-in",  SteamInstallPath);
@@ -1393,7 +1346,7 @@ index 7110664..5cb92c6 100644
      
      client_hModule = OSTPlatform::DynamicLibrary::Load(SteamclientPath);
      if (!client_hModule) {
-@@ -54,7 +66,7 @@ bool InitializeSteamComponents()
+@@ -55,7 +67,7 @@ bool InitializeSteamComponents()
  // any of that from inside DllMain (loader lock).
  static uint32_t InitThread(OSTPlatform::DynamicLibrary::ModuleHandle selfModule) {
      Log::Init(selfModule);
@@ -1402,7 +1355,7 @@ index 7110664..5cb92c6 100644
  
      if (!InitializeSteamComponents()) {
          LOG_ERROR("InitializeSteamComponents failed");
-@@ -101,7 +113,7 @@ static uint32_t InitThread(OSTPlatform::DynamicLibrary::ModuleHandle selfModule)
+@@ -110,7 +122,7 @@ static uint32_t InitThread(OSTPlatform::DynamicLibrary::ModuleHandle selfModule)
  
      // Register the bst:// URI scheme so the website can drive code redemption via this
      // DLL (rundll32 handler). HKCU, no admin; idempotent.
@@ -1411,7 +1364,7 @@ index 7110664..5cb92c6 100644
  
      // Optional self-update check. Runs on its own detached thread so the network
      // round-trip never delays hook installation; a staged DLL applies next launch.
-@@ -113,7 +125,7 @@ static uint32_t InitThread(OSTPlatform::DynamicLibrary::ModuleHandle selfModule)
+@@ -122,7 +134,7 @@ static uint32_t InitThread(OSTPlatform::DynamicLibrary::ModuleHandle selfModule)
  #ifdef OST_ENABLE_UPDATER
      if (Config::GetUpdateEnabled()) {
          OSTPlatform::Thread::StartDetached([] () -> uint32_t {
@@ -1420,7 +1373,7 @@ index 7110664..5cb92c6 100644
              AppUpdater::CleanupStagedBackup(self);
  
              const AppUpdater::CheckResult upd = AppUpdater::Check();
-@@ -121,9 +133,9 @@ static uint32_t InitThread(OSTPlatform::DynamicLibrary::ModuleHandle selfModule)
+@@ -130,9 +142,9 @@ static uint32_t InitThread(OSTPlatform::DynamicLibrary::ModuleHandle selfModule)
              if (!AppUpdater::DownloadAndStage(upd, self)) return 0;
  
              const bool restart = OSTPlatform::Dialog::ShowConfirm(
@@ -1432,7 +1385,7 @@ index 7110664..5cb92c6 100644
              if (restart) AppUpdater::RestartSteam();
              return 0;
          });
-@@ -132,7 +144,7 @@ static uint32_t InitThread(OSTPlatform::DynamicLibrary::ModuleHandle selfModule)
+@@ -141,7 +153,7 @@ static uint32_t InitThread(OSTPlatform::DynamicLibrary::ModuleHandle selfModule)
      LOG_INFO("Self-updater not compiled in (OST_ENABLE_UPDATER=OFF)");
  #endif
  
@@ -1442,19 +1395,19 @@ index 7110664..5cb92c6 100644
  }
  
 diff --git a/src/dwmapi/dwmapi.cpp b/src/dwmapi/dwmapi.cpp
-index 1594861..bb92a9b 100644
+index f89cde8..659f438 100644
 --- a/src/dwmapi/dwmapi.cpp
 +++ b/src/dwmapi/dwmapi.cpp
-@@ -109,7 +109,7 @@
- #pragma comment(linker, "/EXPORT:#187=DWMAPI.#187,@187,NONAME")
+@@ -108,7 +108,7 @@ HRESULT WINAPI DwmEnableComposition(UINT uCompositionAction) {
+ } // extern "C"
  
- // Only inject when the host process is steam.exe (case-insensitive).
--// LoadLibraryA itself guarantees that OpenSteamTool.dll's DllMain
-+// LoadLibraryA itself guarantees that Neko.dll's DllMain
- // runs at most once per process, so multiple hijack DLLs can safely
- // call this without additional synchronisation.
+ // Only inject when the host process is steam.exe (case-insensitive). LoadLibraryA
+-// guarantees OpenSteamTool.dll's DllMain runs at most once per process, so multiple
++// guarantees Neko.dll's DllMain runs at most once per process, so multiple
+ // hijack DLLs can call this without extra synchronisation.
  BOOL OpenSteamToolLoad()
-@@ -122,7 +122,7 @@ BOOL OpenSteamToolLoad()
+ {
+@@ -120,7 +120,7 @@ BOOL OpenSteamToolLoad()
          if (_stricmp(exeName, "steam.exe") != 0)
              return TRUE;   // not Steam — let the proxy load, but don't inject
      }
@@ -1462,7 +1415,7 @@ index 1594861..bb92a9b 100644
 +    return LoadLibraryA("Neko.dll") != NULL;
  }
  
- 
+ BOOL APIENTRY DllMain(HMODULE hModule, DWORD dwReason, PVOID pvReserved)
 diff --git a/src/xinput1_4/xinput1_4.cpp b/src/xinput1_4/xinput1_4.cpp
 index 1cb6e34..73fca47 100644
 --- a/src/xinput1_4/xinput1_4.cpp
