@@ -1,7 +1,7 @@
 product = "Neko"
 format = 1
-version = "v1.1.1-neko.7be1556ace37"
-path = "neko/v1.1.1-neko.7be1556ace37/Neko.dll"
-sha256 = "638dc96c663b37b3ae7354c201f4d591f1dcd15c86549ebff489055313ac5e7c"
+version = "v1.1.1-neko.bd20c01a1285"
+path = "neko/v1.1.1-neko.bd20c01a1285/Neko.dll"
+sha256 = "24e3ee7b289567d3855e64d5990721b561f89f67c33077437d3dc0227b460f1c"
 upstream_version = "v1.1.1"
 upstream_commit = "67e90424fef164a6b7ddfe4636f2cf47c85ce39a"
