@@ -832,10 +832,10 @@ index d2d4e2d..4d75055 100644
          for (const auto& p : kProviders)
              if (p.name == name) { 
 diff --git a/src/Utils/SteamMetadata/Mirror.cpp b/src/Utils/SteamMetadata/Mirror.cpp
-index f2e44c4..09e3111 100644
+index f2e44c4..96cbc0c 100644
 --- a/src/Utils/SteamMetadata/Mirror.cpp
 +++ b/src/Utils/SteamMetadata/Mirror.cpp
-@@ -6,17 +6,18 @@
+@@ -6,17 +6,19 @@
  #include <iterator>
  #include <string>
  
@@ -851,13 +851,14 @@ index f2e44c4..09e3111 100644
 -    // returns HTTP 200. github-raw first for pointer freshness; jsDelivr and lua.tools
 -    // cover regions where raw.githubusercontent is throttled/blocked.
 +    // Neko releases are rebuilt from upstream before being published here.
-+    // Raw GitHub is tried before the CDN to prefer a fresh version pointer.
++    // The release workflow purges the CDN pointer after publishing. GitHub's
++    // branch-based raw URL can continue serving a stale pointer for a while.
      constexpr const char* kBaseTemplates[] = {
 -        "https://raw.githubusercontent.com/madoiscool/BetterSteamTools/updates/{path}",
 -        "https://cdn.jsdelivr.net/gh/madoiscool/BetterSteamTools@updates/{path}",
 -        "https://git.lua.tools/luatools/BetterSteamTools/raw/branch/updates/{path}",
-+        "https://raw.githubusercontent.com/" NEKO_UPDATE_REPOSITORY "/updates/{path}",
 +        "https://cdn.jsdelivr.net/gh/" NEKO_UPDATE_REPOSITORY "@updates/{path}",
++        "https://raw.githubusercontent.com/" NEKO_UPDATE_REPOSITORY "/updates/{path}",
      };
  
      std::string Expand(std::string tmpl, std::string_view relPath)
@@ -1208,18 +1209,24 @@ index 8cdcec6..5c1db03 100644
  // process (NOT steam.exe), so the DLL's injection init never runs here — the bridge does
  // all its work standalone (registry credential store + HTTP + clipboard).
 diff --git a/src/Utils/Update/AppUpdater.cpp b/src/Utils/Update/AppUpdater.cpp
-index 72985a0..c8578a4 100644
+index 72985a0..e295af5 100644
 --- a/src/Utils/Update/AppUpdater.cpp
 +++ b/src/Utils/Update/AppUpdater.cpp
-@@ -12,6 +12,7 @@
+@@ -12,22 +12,47 @@
  #include <windows.h>
  
  #include <cctype>
++#include <cstdio>
 +#include <cstring>
  #include <filesystem>
  #include <fstream>
  #include <optional>
-@@ -23,11 +24,33 @@ namespace AppUpdater {
+ #include <string>
+ #include <string_view>
+ #include <system_error>
++#include <tuple>
+ 
+ namespace AppUpdater {
  
  namespace {
      // Bounds for a sane framework DLL payload — guards against a truncated or hostile
@@ -1255,7 +1262,23 @@ index 72985a0..c8578a4 100644
  
      bool EqualsIgnoreCase(std::string_view a, std::string_view b)
      {
-@@ -49,6 +72,11 @@ namespace {
+@@ -40,6 +65,15 @@ namespace {
+         return true;
+     }
+ 
++    std::optional<std::tuple<int, int, int>> VersionCore(const std::string& version)
++    {
++        int major = 0, minor = 0, patch = 0;
++        if (std::sscanf(version.c_str(), "v%d.%d.%d", &major, &minor, &patch) != 3 ||
++            major < 0 || minor < 0 || patch < 0)
++            return std::nullopt;
++        return std::tuple{major, minor, patch};
++    }
++
+     std::string EscapeForPowerShellSingleQuoted(std::string s)
+     {
+         // Inside a PowerShell single-quoted string, ' is escaped by doubling it.
+@@ -49,6 +83,11 @@ namespace {
      }
  } // namespace
  
@@ -1267,7 +1290,7 @@ index 72985a0..c8578a4 100644
  CheckResult Check()
  {
      CheckResult r;
-@@ -71,6 +99,13 @@ CheckResult Check()
+@@ -71,6 +110,13 @@ CheckResult Check()
      const auto version = tbl["version"].value<std::string>();
      const auto path    = tbl["path"].value<std::string>();
      const auto sha     = tbl["sha256"].value<std::string>();
@@ -1281,7 +1304,23 @@ index 72985a0..c8578a4 100644
      if (!version || !path || !sha || version->empty() || path->empty() || sha->empty()) {
          LOG_WARN("AppUpdater: latest.toml missing version/path/sha256");
          return r;
-@@ -116,6 +151,11 @@ bool DownloadAndStage(const CheckResult& result, const std::string& selfDllPath)
+@@ -80,6 +126,15 @@ CheckResult Check()
+     r.dllRelPath = *path;
+     r.sha256     = *sha;
+ 
++    // A cached version pointer must never replace a newer running DLL.
++    const auto oldCore = VersionCore(r.oldVersion);
++    const auto newCore = VersionCore(r.newVersion);
++    if (oldCore && newCore && *newCore < *oldCore) {
++        LOG_WARN("AppUpdater: ignoring stale version pointer {} (running {})",
++                 r.newVersion, r.oldVersion);
++        return r;
++    }
++
+     // latest.toml is authoritative for "newest"; build tags are not semver, so any
+     // difference from the running version means there is something new to stage.
+     if (r.newVersion == r.oldVersion) {
+@@ -116,6 +171,11 @@ bool DownloadAndStage(const CheckResult& result, const std::string& selfDllPath)
          return false;
      }
  

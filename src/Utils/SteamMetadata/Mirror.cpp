@@ -14,10 +14,11 @@ namespace Mirror {
 
 namespace {
     // Neko releases are rebuilt from upstream before being published here.
-    // Raw GitHub is tried before the CDN to prefer a fresh version pointer.
+    // The release workflow purges the CDN pointer after publishing. GitHub's
+    // branch-based raw URL can continue serving a stale pointer for a while.
     constexpr const char* kBaseTemplates[] = {
-        "https://raw.githubusercontent.com/" NEKO_UPDATE_REPOSITORY "/updates/{path}",
         "https://cdn.jsdelivr.net/gh/" NEKO_UPDATE_REPOSITORY "@updates/{path}",
+        "https://raw.githubusercontent.com/" NEKO_UPDATE_REPOSITORY "/updates/{path}",
     };
 
     std::string Expand(std::string tmpl, std::string_view relPath)

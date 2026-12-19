@@ -12,6 +12,7 @@
 #include <windows.h>
 
 #include <cctype>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -19,6 +20,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <tuple>
 
 namespace AppUpdater {
 
@@ -61,6 +63,15 @@ namespace {
                 return false;
         }
         return true;
+    }
+
+    std::optional<std::tuple<int, int, int>> VersionCore(const std::string& version)
+    {
+        int major = 0, minor = 0, patch = 0;
+        if (std::sscanf(version.c_str(), "v%d.%d.%d", &major, &minor, &patch) != 3 ||
+            major < 0 || minor < 0 || patch < 0)
+            return std::nullopt;
+        return std::tuple{major, minor, patch};
     }
 
     std::string EscapeForPowerShellSingleQuoted(std::string s)
@@ -114,6 +125,15 @@ CheckResult Check()
     r.newVersion = *version;
     r.dllRelPath = *path;
     r.sha256     = *sha;
+
+    // A cached version pointer must never replace a newer running DLL.
+    const auto oldCore = VersionCore(r.oldVersion);
+    const auto newCore = VersionCore(r.newVersion);
+    if (oldCore && newCore && *newCore < *oldCore) {
+        LOG_WARN("AppUpdater: ignoring stale version pointer {} (running {})",
+                 r.newVersion, r.oldVersion);
+        return r;
+    }
 
     // latest.toml is authoritative for "newest"; build tags are not semver, so any
     // difference from the running version means there is something new to stage.

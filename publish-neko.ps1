@@ -156,4 +156,9 @@ upstream_commit = "$upstreamCommit"
 Invoke-Native git @('-C', $publish, 'add', '--', 'neko')
 Invoke-Native git @('-C', $publish, 'commit', '-m', "Publish Neko $version")
 Invoke-Native git @('-C', $publish, 'push', 'origin', 'HEAD:updates')
+try {
+    Invoke-WebRequest "https://purge.jsdelivr.net/gh/${repository}@updates/neko/latest.toml" -TimeoutSec 15 | Out-Null
+} catch {
+    Write-Warning "CDN pointer purge failed: $_"
+}
 Write-Output "Published Neko $version"
