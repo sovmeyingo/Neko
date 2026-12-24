@@ -1,0 +1,57 @@
+#include "Mirror.h"
+
+#include "OSTPlatform/include/Http.h"
+#include "Utils/Logging/Log.h"
+
+#include <iterator>
+#include <string>
+
+#ifndef NEKO_UPDATE_REPOSITORY
+#define NEKO_UPDATE_REPOSITORY "sovmeyingo/Neko"
+#endif
+
+namespace Mirror {
+
+namespace {
+    // Neko releases are rebuilt from upstream before being published here.
+    // The release workflow purges the CDN pointer after publishing. GitHub's
+    // branch-based raw URL can continue serving a stale pointer for a while.
+    constexpr const char* kBaseTemplates[] = {
+        "https://cdn.jsdelivr.net/gh/" NEKO_UPDATE_REPOSITORY "@updates/{path}",
+        "https://raw.githubusercontent.com/" NEKO_UPDATE_REPOSITORY "/updates/{path}",
+    };
+
+    std::string Expand(std::string tmpl, std::string_view relPath)
+    {
+        const std::string_view token = "{path}";
+        if (const size_t pos = tmpl.find(token); pos != std::string::npos)
+            tmpl.replace(pos, token.size(), relPath);
+        return tmpl;
+    }
+} // namespace
+
+std::optional<std::string> Fetch(std::string_view relPath)
+{
+    for (size_t i = 0; i < std::size(kBaseTemplates); ++i) {
+        const std::string url = Expand(kBaseTemplates[i], relPath);
+        LOG_INFO("Mirror: fetching {}", url);
+
+        // Raise the body cap well above the default: updates carry a multi-MB DLL,
+        // not just a small TOML pointer. (AppUpdater still range-checks the DLL size.)
+        OSTPlatform::Http::Result http =
+            OSTPlatform::Http::Execute(L"GET", url.c_str(), nullptr, 0, nullptr,
+                                       5000, 5000, 10000, 10000, 16u * 1024 * 1024);
+
+        if (http.ok && http.status == 200 && !http.body.empty())
+            return std::move(http.body);
+
+        // Mirrors are independent, so a failure on one says nothing about the others —
+        // always fall through to the next.
+        LOG_WARN("Mirror: {} failed (ok={} HTTP={}){}",
+                 url, http.ok, http.status,
+                 i + 1 < std::size(kBaseTemplates) ? ", trying next" : ", no more mirrors");
+    }
+    return std::nullopt;
+}
+
+} // namespace Mirror

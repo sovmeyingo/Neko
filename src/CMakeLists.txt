@@ -106,6 +106,18 @@ add_library(OpenSteamTool SHARED
     Utils/Config/Config.cpp
     Utils/Config/ConfigFileWatcher.cpp
     Utils/Config/LuaConfig.cpp
+    Utils/SteamMetadata/StatsClient.cpp
+    Utils/Tickets/LegacyCDKey.cpp
+    Utils/Tickets/EticketClient.cpp
+    Utils/CloudRedirect/CloudRedirectHost.cpp
+    Utils/Achievements/LocalAchievements.cpp
+    Utils/SteamMetadata/ManifestCache.cpp
+    Utils/SteamMetadata/ManifestDonor.cpp
+    Utils/SteamMetadata/Mirror.cpp
+    Utils/Tokeer/TokeerBridge.cpp
+    Utils/Tokeer/TokeerUri.cpp
+    Utils/Update/AppUpdater.cpp
+    Utils/Update/ProxyHeal.cpp
     Utils/Config/LuaFileWatcher.cpp
     Utils/HookSupport/VehCommon.cpp
     Utils/Logging/Log.cpp
@@ -160,6 +172,7 @@ target_link_libraries(OpenSteamTool PRIVATE
     $<$<CONFIG:Release>:libprotobuf-lite>
     tomlplusplus::tomlplusplus
     $<$<CONFIG:Debug>:spdlog::spdlog>
+    Shell32
 )
 
 # Logging is compiled in only for Debug; Release reduces LOG_* to no-ops.
@@ -174,6 +187,21 @@ add_library(dwmapi SHARED
     dwmapi/dwmapi.cpp
     dwmapi/dwmapi.def
 )
+
+set(_DWMAPI_BLOB "${CMAKE_CURRENT_BINARY_DIR}/generated/$<CONFIG>/dwmapi_blob.gen.h")
+add_custom_command(
+    OUTPUT "${_DWMAPI_BLOB}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/generated/$<CONFIG>"
+    COMMAND ${CMAKE_COMMAND}
+        -DIN=$<TARGET_FILE:dwmapi>
+        -DOUT=${_DWMAPI_BLOB}
+        -DSYMBOL=kDwmapiProxy
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Bin2Header.cmake"
+    DEPENDS dwmapi
+    COMMENT "Embedding dwmapi proxy into Neko"
+    VERBATIM
+)
+target_sources(OpenSteamTool PRIVATE "${_DWMAPI_BLOB}")
 
 # ---------------------------------------------------------------------------
 # xinput1_4.dll hijack — secondary loader DLL placed alongside Steam.
