@@ -667,10 +667,10 @@ index 4307250..11f8900 100644
  }
  
 diff --git a/src/dwmapi/dwmapi.cpp b/src/dwmapi/dwmapi.cpp
-index d70da4f..41eb988 100644
+index d70da4f..adee9b1 100644
 --- a/src/dwmapi/dwmapi.cpp
 +++ b/src/dwmapi/dwmapi.cpp
-@@ -1,142 +1,124 @@
+@@ -1,142 +1,135 @@
 -// dwmapi.dll HiJack Project
 +// dwmapi.dll HiJack Project - True Dynamic Wrapper
 +//
@@ -691,8 +691,8 @@ index d70da4f..41eb988 100644
 +// cheap insurance against a future SteamUI build adding a call.
  
  #include <windows.h>
--#include <cstring>
 +#include <string>
+ #include <cstring>
  
 +static HMODULE g_hRealDwm = nullptr;
  
@@ -827,16 +827,7 @@ index d70da4f..41eb988 100644
 +// Bind to the genuine dwmapi in System32 (absolute path -> never resolves back to
 +// this proxy). The real dwmapi is normally already mapped, so this is a refcount bump.
 +void LoadRealDwmApi()
- {
--    char exePath[MAX_PATH];
--    if (GetModuleFileNameA(NULL, exePath, MAX_PATH))
--    {
--        const char* exeName = strrchr(exePath, '\\');
--        exeName = exeName ? exeName + 1 : exePath;
--        if (_stricmp(exeName, "steam.exe") != 0)
--            return TRUE;   // not Steam — let the proxy load, but don't inject
--    }
--    return LoadLibraryA("OpenSteamTool.dll") != NULL;
++{
 +    if (g_hRealDwm) return;
 +
 +    char sysDir[MAX_PATH];
@@ -894,10 +885,27 @@ index d70da4f..41eb988 100644
 +HRESULT WINAPI ProxyDwmEnableComposition(UINT uCompositionAction) {
 +    if (!g_hRealDwm) LoadRealDwmApi();
 +    return o_DwmEnableComposition ? o_DwmEnableComposition(uCompositionAction) : E_FAIL;
++}
++
++} // extern "C"
++
++static BOOL LoadNekoForSteam()
+ {
+     char exePath[MAX_PATH];
+-    if (GetModuleFileNameA(NULL, exePath, MAX_PATH))
+-    {
++    if (GetModuleFileNameA(nullptr, exePath, MAX_PATH)) {
+         const char* exeName = strrchr(exePath, '\\');
+         exeName = exeName ? exeName + 1 : exePath;
+-        if (_stricmp(exeName, "steam.exe") != 0)
+-            return TRUE;   // not Steam — let the proxy load, but don't inject
++        if (_stricmp(exeName, "steam.exe") != 0) return TRUE;
+     }
+-    return LoadLibraryA("OpenSteamTool.dll") != NULL;
++    return LoadLibraryA("Neko.dll") != nullptr;
  }
  
-+} // extern "C"
- 
+-
  BOOL APIENTRY DllMain(HMODULE hModule, DWORD dwReason, PVOID pvReserved)
  {
      switch (dwReason)
@@ -914,8 +922,7 @@ index d70da4f..41eb988 100644
 +        // loader lock while SteamUI's imports are being bound, and a nested load
 +        // on that path is fragile. The exported thunks lazy-load it on first call
 +        // (which happens later, off the loader lock).
-+        // SteamUI imports dwmapi while Steam is still starting. Neko is loaded
-+        // by xinput1_4 after that stage; injecting here can crash Neko's init.
++        if (!LoadNekoForSteam()) return FALSE;
 +        break;
      case DLL_THREAD_ATTACH:
      case DLL_THREAD_DETACH:
