@@ -21,8 +21,15 @@ foreach ($name in $files) {
         throw "$name is not an x64 DLL"
     }
     $text = [Text.Encoding]::Latin1.GetString($bytes)
-    if (!$text.Contains('Neko.dll') -or $text.Contains('OpenSteamTool.dll')) {
-        throw "$name does not consistently load Neko.dll"
+    if ($text.Contains('OpenSteamTool.dll')) {
+        throw "$name references the upstream DLL name"
+    }
+    if ($name -eq 'dwmapi.dll') {
+        if (!$text.Contains('DwmSetWindowAttribute') -or !$text.Contains('dwmapi.dll')) {
+            throw 'dwmapi.dll lacks the Windows DWM proxy entry points'
+        }
+    } elseif (!$text.Contains('Neko.dll')) {
+        throw "$name does not load Neko.dll"
     }
     if ($name -eq 'Neko.dll' -and
         (!$text.Contains('Neko.Update.Format.1') -or !$text.Contains('\Neko.toml') -or
