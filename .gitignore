@@ -23,3 +23,5 @@ build/
 !.deps/**/*.dll
 /examples
 /build-noupd
+/_neko-work*/
+/neko-official.patch

@@ -15,6 +15,7 @@ on:
       - neko.patch
       - publish-neko.ps1
       - verify-neko-update.cpp
+      - verify-neko-official.ps1
       - .github/workflows/main.yml
 
 permissions:
