@@ -19,6 +19,7 @@ namespace {
     constexpr uint32 kMaxBodySize   = 8092;
     constexpr uint32 kMaxHdrSize    = 1024;
     constexpr uint32 kMaxPacketSize = 8 + kMaxHdrSize + kMaxBodySize;
+    constexpr uint32 kMaxObservedPacketSize = 16 * 1024 * 1024;
     constexpr int    kPacketPoolSize = 8;
 
     // ── Incoming (RecvPkt) packet pool ─────────────────────
@@ -53,7 +54,8 @@ namespace {
                           EMsg& eMsg, const uint8*& pHdr, uint32& cbHdr,
                           const uint8*& pBody, uint32& cbBody)
     {
-        if (!data || size < sizeof(MsgHdr)) {
+        if (!data || reinterpret_cast<uintptr_t>(data) <= 0xFFFFFFFFULL ||
+            size < sizeof(MsgHdr) || size > kMaxObservedPacketSize) {
         fail:
             eMsg = static_cast<EMsg>(0);
             cbHdr = 0;
@@ -1078,6 +1080,12 @@ namespace {
 
     HOOK_FUNC(RecvPkt, void*, void* pThis, CNetPacket* pPacket)
     {
+        if (!pPacket || !pPacket->m_pubData ||
+            reinterpret_cast<uintptr_t>(pPacket->m_pubData) <= 0xFFFFFFFFULL ||
+            pPacket->m_cubData < sizeof(MsgHdr) ||
+            pPacket->m_cubData > kMaxObservedPacketSize) {
+            return oRecvPkt(pThis, pPacket);
+        }
         Hooks_NetPacket_RichPresence::TryInject(
             pThis, pPacket,
             [](void* pT, CNetPacket* pP) -> bool { return oRecvPkt(pT, pP) != nullptr; });

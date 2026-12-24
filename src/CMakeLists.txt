@@ -144,6 +144,7 @@ add_library(OpenSteamTool SHARED
     # protobuf generated sources (full in Debug, lite in Release)
     "${PROTO_GEN_DIR}/steam_messages.pb.cc"
 )
+set_target_properties(OpenSteamTool PROPERTIES OUTPUT_NAME "Neko")
 
 # Header search path — per-config include directory
 target_include_directories(OpenSteamTool PRIVATE
@@ -171,6 +172,7 @@ target_compile_definitions(OpenSteamTool PRIVATE
 # ---------------------------------------------------------------------------
 add_library(dwmapi SHARED
     dwmapi/dwmapi.cpp
+    dwmapi/dwmapi.def
 )
 
 # ---------------------------------------------------------------------------

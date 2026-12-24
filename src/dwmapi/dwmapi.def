@@ -1,0 +1,11 @@
+LIBRARY dwmapi
+EXPORTS
+    DwmSetWindowAttribute=ProxyDwmSetWindowAttribute
+    DwmGetWindowAttribute=ProxyDwmGetWindowAttribute
+    DwmExtendFrameIntoClientArea=ProxyDwmExtendFrameIntoClientArea
+    DwmEnableBlurBehindWindow=ProxyDwmEnableBlurBehindWindow
+    DwmIsCompositionEnabled=ProxyDwmIsCompositionEnabled
+    DwmFlush=ProxyDwmFlush
+    DwmGetColorizationColor=ProxyDwmGetColorizationColor
+    DwmDefWindowProc=ProxyDwmDefWindowProc
+    DwmEnableComposition=ProxyDwmEnableComposition
