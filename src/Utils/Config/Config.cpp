@@ -21,6 +21,7 @@ namespace {
         bool updateEnabled = true;
         DonateSettings donate;
         std::vector<InjectDll> injectDlls;
+        InjectionSettings injection;
         CloudSettings cloud;
     };
 
@@ -58,6 +59,7 @@ namespace {
         updateEnabled          = snapshot.updateEnabled;
         donate                 = snapshot.donate;
         injectDlls             = snapshot.injectDlls;
+        injectionSettings      = snapshot.injection;
         cloudEnabled           = snapshot.cloud.enabled;
         cloudLibrary           = snapshot.cloud.library;
     }
@@ -188,6 +190,14 @@ namespace {
             }
 
             // [[inject]]
+            if (auto inject = tbl["inject"].as_table()) {
+                if (auto val = (*inject)["enabled"].value<bool>())
+                    snapshot.injection.enabled = *val;
+                if (auto val = (*inject)["library_x86"].value<std::string>())
+                    snapshot.injection.libraryX86 = *val;
+                if (auto val = (*inject)["library_x64"].value<std::string>())
+                    snapshot.injection.libraryX64 = *val;
+            }
             if (auto arr = tbl["inject"].as_array()) {
                 std::filesystem::path steamDir = std::filesystem::path(configPath).parent_path();
                 for (auto& node : *arr) {
@@ -297,6 +307,11 @@ namespace {
     bool GetUpdateEnabled() {
         std::lock_guard lock(g_mutex);
         return updateEnabled;
+    }
+
+    InjectionSettings GetInjectionSettings() {
+        std::lock_guard lock(g_mutex);
+        return injectionSettings;
     }
 
     CloudSettings GetCloudSettings() {

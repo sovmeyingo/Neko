@@ -26,6 +26,13 @@ namespace Config {
         bool                        allGames = false;  // false: only Lua-unlocked games
     };
 
+    // Compatibility with the 1.4.8 single-library [inject] configuration.
+    struct InjectionSettings {
+        bool enabled = false;
+        std::string libraryX86;
+        std::string libraryX64;
+    };
+
     struct CloudSettings {
         bool enabled = false;
         std::string library;
@@ -46,6 +53,7 @@ namespace Config {
     CloudSettings GetCloudSettings();
     bool GetStatsEnableApi();
     bool GetUpdateEnabled();
+    InjectionSettings GetInjectionSettings();
 
     // [donate] — contribute manifest request codes for depots this account owns.
     struct DonateSettings {
@@ -91,6 +99,7 @@ namespace Config {
 
     // [[inject]] - optional DLL injection into matching game processes.
     inline std::vector<InjectDll> injectDlls;
+    inline InjectionSettings injectionSettings;
 
     // [cloud] - optional Steam Cloud save redirection via CloudRedirect.
     inline bool cloudEnabled = false;

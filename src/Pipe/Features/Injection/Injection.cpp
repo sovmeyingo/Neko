@@ -2,8 +2,10 @@
 
 #include "OSTPlatform/include/Process.h"
 #include "OSTPlatform/include/RemoteProcess.h"
+#include "OSTPlatform/include/Encoding.h"
 #include "Utils/Config/Config.h"
 #include "Utils/Logging/Log.h"
+#include "dllmain.h"
 
 #include <filesystem>
 #include <mutex>
@@ -46,11 +48,54 @@ namespace {
         return true;
     }
 
+    std::filesystem::path ResolveLibraryPath(const std::string& configured) {
+        std::filesystem::path path(OSTPlatform::Encoding::Utf8ToWide(configured));
+        if (path.is_absolute()) return path;
+        return std::filesystem::path(OSTPlatform::Encoding::Utf8ToWide(SteamInstallPath)) / path;
+    }
+
+    const std::string* ConfiguredLibraryFor(
+        const Config::InjectionSettings& settings,
+        OSTPlatform::RemoteProcess::Architecture architecture) {
+        switch (architecture) {
+        case OSTPlatform::RemoteProcess::Architecture::X64:
+            return settings.libraryX64.empty() ? nullptr : &settings.libraryX64;
+        case OSTPlatform::RemoteProcess::Architecture::X86:
+            return settings.libraryX86.empty() ? nullptr : &settings.libraryX86;
+        default:
+            return nullptr;
+        }
+    }
+
+    void InjectOne(const PipeContext& ctx, const std::filesystem::path& path) {
+        const InjectedKey key{ctx.process, path.string()};
+        if (!ClaimInjection(key)) return;
+        const auto status = OSTPlatform::RemoteProcess::InjectLibrary(ctx.process.pid, path);
+        if (status == OSTPlatform::RemoteProcess::InjectStatus::Ok) {
+            LOG_INJECT_INFO("injected pid={} appid={} dll=\"{}\"",
+                            ctx.process.pid, ctx.appId, path.filename().string());
+        } else {
+            LOG_INJECT_WARN("inject failed pid={} appid={} status={} dll=\"{}\"",
+                            ctx.process.pid, ctx.appId,
+                            OSTPlatform::RemoteProcess::ToString(status),
+                            path.filename().string());
+        }
+    }
+
 } // namespace
 
 void Apply(const PipeContext& ctx) {
-    if (Config::injectDlls.empty()) return;
     if (!ctx.gameProcess) return;
+
+    // Preserve the 1.4.8 [inject] configuration alongside Neko's [[inject]] list.
+    const auto legacy = Config::GetInjectionSettings();
+    if (legacy.enabled) {
+        const auto architecture = OSTPlatform::RemoteProcess::GetArchitecture(ctx.process.pid);
+        if (const auto* library = ConfiguredLibraryFor(legacy, architecture))
+            InjectOne(ctx, ResolveLibraryPath(*library));
+    }
+
+    if (Config::injectDlls.empty()) return;
 
     // Read the command line lazily: only if an injection entry uses it.
     std::optional<std::string> cmdLine;
@@ -66,19 +111,7 @@ void Apply(const PipeContext& ctx) {
     for (const auto& dll : Config::injectDlls) {
         const std::optional<std::string>& cmd = dll.whenCmdline.empty() ? cmdLine : commandLine();
         if (!Matches(dll, ctx, cmd)) continue;
-        if (!ClaimInjection({ctx.process, dll.path})) continue;
-
-        const std::filesystem::path path(dll.path);
-        const auto status = OSTPlatform::RemoteProcess::InjectLibrary(ctx.process.pid, path);
-        if (status == OSTPlatform::RemoteProcess::InjectStatus::Ok) {
-            LOG_INJECT_INFO("injected pid={} appid={} dll=\"{}\"",
-                            ctx.process.pid, ctx.appId, path.filename().string());
-        } else {
-            LOG_INJECT_WARN("inject failed pid={} appid={} status={} dll=\"{}\"",
-                            ctx.process.pid, ctx.appId,
-                            OSTPlatform::RemoteProcess::ToString(status),
-                            path.filename().string());
-        }
+        InjectOne(ctx, std::filesystem::path(dll.path));
     }
 }
 
