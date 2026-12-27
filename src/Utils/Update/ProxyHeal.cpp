@@ -7,7 +7,6 @@
 
 #include <filesystem>
 #include <fstream>
-#include <iterator>
 #include <string>
 #include <system_error>
 
@@ -36,15 +35,6 @@ void EnsureDwmapiProxy(const std::string& steamInstallDir)
         const std::string haveSha = OSTPlatform::Hash::Sha256OfFile(path);
         if (!haveSha.empty() && haveSha == wantSha) {
             LOG_INFO("ProxyHeal: dwmapi.dll already up to date");
-            return;
-        }
-        // A different application may own this proxy. Only replace an older
-        // Neko loader; leave every other dwmapi.dll in place.
-        std::ifstream current(path, std::ios::binary);
-        if (!current) return;
-        const std::string bytes(std::istreambuf_iterator<char>{current}, {});
-        if (bytes.find("Neko.dll") == std::string::npos) {
-            LOG_WARN("ProxyHeal: existing dwmapi.dll is not a Neko loader; leaving it");
             return;
         }
     }

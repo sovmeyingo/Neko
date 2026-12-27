@@ -11,8 +11,9 @@
 
 #include <windows.h>
 
+#include <algorithm>
+#include <atomic>
 #include <cctype>
-#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -20,7 +21,6 @@
 #include <string>
 #include <string_view>
 #include <system_error>
-#include <tuple>
 
 namespace AppUpdater {
 
@@ -63,15 +63,6 @@ namespace {
                 return false;
         }
         return true;
-    }
-
-    std::optional<std::tuple<int, int, int>> VersionCore(const std::string& version)
-    {
-        int major = 0, minor = 0, patch = 0;
-        if (std::sscanf(version.c_str(), "v%d.%d.%d", &major, &minor, &patch) != 3 ||
-            major < 0 || minor < 0 || patch < 0)
-            return std::nullopt;
-        return std::tuple{major, minor, patch};
     }
 
     std::string EscapeForPowerShellSingleQuoted(std::string s)
@@ -122,18 +113,19 @@ CheckResult Check()
         return r;
     }
 
+    if (version->size() > 128 || version->find("..") != std::string::npos ||
+        !std::isalnum(static_cast<unsigned char>(version->front())) ||
+        !std::all_of(version->begin(), version->end(), [](unsigned char c) {
+            return std::isalnum(c) || c == '.' || c == '_' || c == '-';
+        }) || *path != "neko/" + *version + "/Neko.dll" || sha->size() != 64 ||
+        !std::all_of(sha->begin(), sha->end(), [](unsigned char c) { return std::isxdigit(c); })) {
+        LOG_WARN("AppUpdater: invalid version/path/hash in update pointer");
+        return r;
+    }
+
     r.newVersion = *version;
     r.dllRelPath = *path;
     r.sha256     = *sha;
-
-    // A cached version pointer must never replace a newer running DLL.
-    const auto oldCore = VersionCore(r.oldVersion);
-    const auto newCore = VersionCore(r.newVersion);
-    if (oldCore && newCore && *newCore < *oldCore) {
-        LOG_WARN("AppUpdater: ignoring stale version pointer {} (running {})",
-                 r.newVersion, r.oldVersion);
-        return r;
-    }
 
     // latest.toml is authoritative for "newest"; build tags are not semver, so any
     // difference from the running version means there is something new to stage.
@@ -176,29 +168,40 @@ bool DownloadAndStage(const CheckResult& result, const std::string& selfDllPath)
         return false;
     }
 
-    // The running DLL is write-locked while mapped, but NTFS allows renaming a loaded
-    // image, so move it aside and write the new bytes at the canonical path.
-    const std::string backup = selfDllPath + ".old";
-    if (!MoveFileExA(selfDllPath.c_str(), backup.c_str(), MOVEFILE_REPLACE_EXISTING)) {
-        LOG_WARN("AppUpdater: could not rename current DLL to backup (error={})", GetLastError());
+    // Prepare and verify the complete replacement before touching the loaded DLL.
+    namespace fs = std::filesystem;
+    const fs::path self(selfDllPath);
+    fs::path pending = self;
+    static std::atomic<unsigned long> sequence{0};
+    pending += L".stage." + std::to_wstring(GetCurrentProcessId()) + L"." +
+               std::to_wstring(sequence.fetch_add(1));
+    struct PendingCleanup {
+        fs::path path;
+        ~PendingCleanup() { DeleteFileW(path.c_str()); }
+    };
+    HANDLE output = CreateFileW(pending.c_str(), GENERIC_WRITE, 0, nullptr,
+                               CREATE_NEW, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH, nullptr);
+    if (output == INVALID_HANDLE_VALUE) return false;
+    PendingCleanup cleanup{pending};
+    DWORD written = 0;
+    const bool complete = WriteFile(output, body.data(), static_cast<DWORD>(body.size()),
+                                    &written, nullptr) && written == body.size() && FlushFileBuffers(output);
+    CloseHandle(output);
+    if (!complete || !EqualsIgnoreCase(OSTPlatform::Hash::Sha256OfFile(pending), result.sha256)) {
+        LOG_WARN("AppUpdater: staged file incomplete; current DLL retained");
         return false;
     }
 
-    {
-        std::ofstream ofs(selfDllPath, std::ios::binary | std::ios::trunc);
-        if (!ofs) {
-            LOG_WARN("AppUpdater: could not open {} for writing; restoring backup", selfDllPath);
-            MoveFileExA(backup.c_str(), selfDllPath.c_str(), MOVEFILE_REPLACE_EXISTING);
-            return false;
-        }
-        ofs.write(body.data(), static_cast<std::streamsize>(body.size()));
-        ofs.flush();
-        if (!ofs) {
-            LOG_WARN("AppUpdater: write failed for {}; restoring backup", selfDllPath);
-            ofs.close();
-            MoveFileExA(backup.c_str(), selfDllPath.c_str(), MOVEFILE_REPLACE_EXISTING);
-            return false;
-        }
+    fs::path backup = self;
+    backup += L".old";
+    if (!MoveFileExW(self.c_str(), backup.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        LOG_WARN("AppUpdater: could not preserve current DLL (error={})", GetLastError());
+        return false;
+    }
+    if (!MoveFileExW(pending.c_str(), self.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        if (!MoveFileExW(backup.c_str(), self.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+            LOG_WARN("AppUpdater: restoration incomplete; previous DLL retained in backup");
+        return false;
     }
 
     LOG_INFO("AppUpdater: staged {} ({} bytes); applies on next Steam start",

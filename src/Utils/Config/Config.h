@@ -68,7 +68,7 @@ namespace Config {
     // [log]
     inline LogLevel logLevel = LogLevel::Debug;
 
-    // derived from configPath: <steam>/Neko/
+    // derived from configPath: <steam>/opensteamtool/
     inline std::string logDir;
 
     // [lua]

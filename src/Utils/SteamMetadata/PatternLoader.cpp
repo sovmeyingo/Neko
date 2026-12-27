@@ -149,18 +149,15 @@ static void ShowDownloadFailedPopup(const std::string& dllName,
                                     const std::string& component)
 {
     SteamDiagnostics::ShowWarning(
-        "Neko - Unsupported Steam Version",
-        "Neko: signature file not found for " + dllName + ".\n\n"
+        "Neko - Desteklenmeyen Steam sürümü",
+        "Neko: " + dllName + " için imza verisi bulunamadı.\n\n"
         "Hooks that depend on " + dllName + " are disabled for this session; "
         "other modules are unaffected.\n\n"
         "You can:\n"
         "  1. Wait for the next signature update, then restart Steam.\n"
-        "  2. Drop a matching TOML at:\n"
-        "       <Steam>\\Neko\\pattern\\" + component + "\\" + sha256 + ".toml\n"
-        "  3. Check upstream:\n"
-        "       https://github.com/madoiscool/steam-monitor/tree/pattern/" + component + "\n"
-        "  4. Report the diagnostics below:\n"
-        "       https://github.com/madoiscool/BetterSteamTools/issues");
+        "  2. Bu kimliği destek ekibiyle paylaşın: " + sha256 + "\n"
+        "  3. Güncel Neko sürümünü kontrol edin:\n"
+        "       https://github.com/sovmeyingo/Neko/releases");
 }
 
 } // namespace
@@ -279,13 +276,13 @@ void ReportMissingFunctions()
     g_missingFunctions.clear();
 
     SteamDiagnostics::ShowWarning(
-        "Neko - Missing Signatures",
-        "Neko: some functions could not be located.\n\n"
+        "Neko - Eksik imzalar",
+        "Neko: bazı işlevler bulunamadı.\n\n"
         "The following functions were not found in the signature file:\n" +
         list +
         "\nHooks for these functions are disabled for this session.\n\n"
         "Please report this at:\n"
-        "https://github.com/madoiscool/BetterSteamTools/issues");
+        "https://github.com/sovmeyingo/Neko/issues");
 }
 
 } // namespace PatternLoader

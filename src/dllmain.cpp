@@ -18,6 +18,8 @@
 #include "OSTPlatform/include/Thread.h"
 
 #include <string>
+#include <filesystem>
+#include <system_error>
 #include <windows.h>
 
 // prepare key runtime paths.
@@ -33,18 +35,6 @@ bool InitializeSteamComponents()
     sprintf_s(DiversionPath,   kRuntimePathCapacity, "%s\\bin\\diversion.dll", SteamInstallPath);
     sprintf_s(LuaDir,          kRuntimePathCapacity, "%s\\config\\stplug-in",  SteamInstallPath);
     sprintf_s(ConfigPath,      kRuntimePathCapacity, "%s\\Neko.toml", SteamInstallPath);
-    const std::filesystem::path legacyConfig =
-        std::filesystem::path(SteamInstallPath) / "opensteamtool.toml";
-    std::error_code configError;
-    if (!std::filesystem::exists(ConfigPath, configError) &&
-        std::filesystem::is_regular_file(legacyConfig, configError)) {
-        std::filesystem::copy_file(legacyConfig, ConfigPath,
-                                  std::filesystem::copy_options::none, configError);
-        if (configError) {
-            LOG_WARN("Could not migrate existing settings to Neko.toml: {}", configError.message());
-            sprintf_s(ConfigPath, kRuntimePathCapacity, "%s", legacyConfig.string().c_str());
-        }
-    }
     
     client_hModule = OSTPlatform::DynamicLibrary::Load(SteamclientPath);
     if (!client_hModule) {
@@ -74,6 +64,19 @@ static uint32_t InitThread(OSTPlatform::DynamicLibrary::ModuleHandle selfModule)
         return 1;
     }
 
+    // Keep existing Lua and Cloud settings when adopting the Neko file name.
+    std::error_code configError;
+    const std::filesystem::path legacyConfig =
+        std::filesystem::path(SteamInstallPath) / "opensteamtool.toml";
+    if (!std::filesystem::exists(ConfigPath, configError) &&
+        std::filesystem::exists(legacyConfig, configError)) {
+        std::filesystem::copy_file(legacyConfig, ConfigPath,
+                                   std::filesystem::copy_options::none, configError);
+        if (configError) {
+            LOG_WARN("Could not migrate settings to Neko.toml: {}", configError.message());
+            sprintf_s(ConfigPath, kRuntimePathCapacity, "%s", legacyConfig.string().c_str());
+        }
+    }
     Config::Load(ConfigPath);
 
     // Self-heal the dwmapi hijack proxy: if the on-disk <Steam>\dwmapi.dll is

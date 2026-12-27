@@ -105,7 +105,7 @@ namespace {
                 ++shown;
             }
 
-            OSTPlatform::Dialog::ShowWarning("Neko - manifests not ready", body);
+            OSTPlatform::Dialog::ShowWarning("Neko - manifestler hazır değil", body);
             return 0;
         });
     }

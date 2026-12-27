@@ -139,16 +139,15 @@ namespace {
     static void ShowMissingPopup(const std::string& sha256)
     {
         SteamDiagnostics::ShowWarning(
-            "Neko - IPC spec missing",
-            "Neko: IPC spec file not found.\n\n"
+            "Neko - IPC verisi bulunamadı",
+            "Neko: Bu Steam sürümü için IPC verisi bulunamadı.\n\n"
             "IPC interception is disabled for this session; pattern-based "
             "hooks are unaffected.\n\n"
             "You can:\n"
             "  1. Wait for the next upstream publish and restart Steam.\n"
-            "  2. Drop a matching TOML at:\n"
-            "       <Steam>\\Neko\\ipc\\steamclient\\" + sha256 + ".toml\n"
-            "  3. Check upstream:\n"
-            "       https://github.com/madoiscool/steam-monitor/tree/ipc/steamclient");
+            "  2. Destek için bu kimliği paylaşın: " + sha256 + "\n"
+            "  3. Neko sürümünü kontrol edin:\n"
+            "       https://github.com/sovmeyingo/Neko/releases");
     }
 
 } // namespace

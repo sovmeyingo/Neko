@@ -108,7 +108,7 @@ HRESULT WINAPI DwmEnableComposition(UINT uCompositionAction) {
 } // extern "C"
 
 // Only inject when the host process is steam.exe (case-insensitive). LoadLibraryA
-// guarantees Neko.dll's DllMain runs at most once per process, so multiple
+// guarantees OpenSteamTool.dll's DllMain runs at most once per process, so multiple
 // hijack DLLs can call this without extra synchronisation.
 BOOL OpenSteamToolLoad()
 {
