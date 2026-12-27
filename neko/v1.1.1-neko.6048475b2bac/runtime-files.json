@@ -1,0 +1,36 @@
+{
+  "product": "Neko",
+  "version": "v1.1.1-neko.6048475b2bac",
+  "files": [
+    {
+      "name": "Neko.dll",
+      "bytes": 1863168,
+      "sha256": "5bb9327dbd417a7e87af23f6bfe62ede7eecc9b89d6dc6e84e896515f53f6a2a"
+    },
+    {
+      "name": "dwmapi.dll",
+      "bytes": 120832,
+      "sha256": "2d9f51cc5df6ecddc55272d59a11c6db8db645fc6a5228b89c3d308131b76ae4"
+    },
+    {
+      "name": "xinput1_4.dll",
+      "bytes": 121344,
+      "sha256": "c00325ee8c3009efccdb5f6078e25db92c9950b608c0afa91e550632fa58e6f5"
+    },
+    {
+      "name": "Neko.toml",
+      "bytes": 6524,
+      "sha256": "37531eb14b281816b5ef10d34ccbdf112a4b5b7599f391595c37c6aa441dd443"
+    },
+    {
+      "name": "Neko.example.toml",
+      "bytes": 6524,
+      "sha256": "37531eb14b281816b5ef10d34ccbdf112a4b5b7599f391595c37c6aa441dd443"
+    },
+    {
+      "name": "LICENSE",
+      "bytes": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    }
+  ]
+}
