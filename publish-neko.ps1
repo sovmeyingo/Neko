@@ -21,7 +21,9 @@ $upstreamVersion = $upstream.tag_name
 if ($upstreamVersion -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw 'Invalid upstream release tag.' }
 $patchHash = (Get-FileHash -LiteralPath (Join-Path $root 'neko.patch') -Algorithm SHA256).Hash
 $builderHash = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash
-$revisionBytes = [Text.Encoding]::UTF8.GetBytes($patchHash + $builderHash)
+$configHash = (Get-FileHash -LiteralPath (Join-Path $root 'Neko.example.toml') -Algorithm SHA256).Hash
+$readmeHash = (Get-FileHash -LiteralPath (Join-Path $root 'PACKAGE-README.md') -Algorithm SHA256).Hash
+$revisionBytes = [Text.Encoding]::UTF8.GetBytes($patchHash + $builderHash + $configHash + $readmeHash)
 $revision = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($revisionBytes)).ToLower().Substring(0, 12)
 $version = "$upstreamVersion-neko.$revision"
 
@@ -45,12 +47,13 @@ Invoke-Native git @('clone', '--depth', '1', '--branch', $upstreamVersion,
     'https://github.com/madoiscool/BetterSteamTools.git', $source)
 $upstreamCommit = (& git -C $source rev-parse HEAD).Trim()
 # Supply the patch's original blobs so three-way application can preserve future upstream edits.
-Invoke-Native git @('-C', $source, 'fetch', '--depth', '1', 'origin', '6c4ed99a15e8e5719f32bc1ee828d0a6817d541a')
+Invoke-Native git @('-C', $source, 'fetch', '--depth', '1', 'origin', '67e90424fef164a6b7ddfe4636f2cf47c85ce39a')
 Invoke-Native git @('-C', $source, 'apply', '--check', '--3way', (Join-Path $root 'neko.patch'))
 Invoke-Native git @('-C', $source, 'apply', '--3way', (Join-Path $root 'neko.patch'))
 $build = Join-Path $work 'build'
 Invoke-Native cmake @('-S', (Join-Path $source 'src'), '-B', $build, '-G', 'Ninja Multi-Config',
     "-DOPENSTEAMTOOL_VERSION=$version", "-DNEKO_UPDATE_REPOSITORY=$repository",
+    '-DOST_ENABLE_UPDATER=ON',
     "-DOST_DEPS_DIR=$(Join-Path $root '.deps')")
 Invoke-Native cmake @('--build', $build, '--config', 'Release', '--parallel', '4',
     '--target', 'OpenSteamTool', 'dwmapi', 'xinput1_4')
@@ -77,9 +80,9 @@ New-Item -ItemType Directory -Path $package | Out-Null
 foreach ($name in @('Neko.dll', 'dwmapi.dll', 'xinput1_4.dll')) {
     Copy-Item -LiteralPath "$build/Release/$name" -Destination (Join-Path $package $name)
 }
-foreach ($name in @('Neko.example.toml', 'LICENSE', 'README.md', 'README_ES.md', 'README_ZH.md')) {
-    Copy-Item -LiteralPath (Join-Path $source $name) -Destination (Join-Path $package $name)
-}
+Copy-Item -LiteralPath (Join-Path $source 'LICENSE') -Destination (Join-Path $package 'LICENSE')
+Copy-Item -LiteralPath (Join-Path $root 'Neko.example.toml') -Destination (Join-Path $package 'Neko.example.toml')
+Copy-Item -LiteralPath (Join-Path $root 'PACKAGE-README.md') -Destination (Join-Path $package 'README.md')
 Copy-Item -LiteralPath (Join-Path $package 'Neko.example.toml') -Destination (Join-Path $package 'Neko.toml')
 $archive = Join-Path $work "Neko-$version.zip"
 Compress-Archive -Path "$package/*" -DestinationPath $archive
@@ -89,12 +92,9 @@ Compress-Archive -LiteralPath $sourceFiles.FullName -DestinationPath $sourceArch
 
 # Keep the fork's buildable source aligned with the successfully tested release.
 Copy-Item -Path "$source/src/*" -Destination (Join-Path $root 'src') -Recurse -Force
-foreach ($name in @('Neko.example.toml', 'README.md', 'README_ES.md', 'README_ZH.md')) {
-    Copy-Item -LiteralPath (Join-Path $source $name) -Destination (Join-Path $root $name) -Force
-}
 Invoke-Native git @('config', 'user.name', 'Neko release builder')
 Invoke-Native git @('config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com')
-Invoke-Native git @('add', '--', 'src', 'README.md', 'README_ES.md', 'README_ZH.md', 'Neko.example.toml')
+Invoke-Native git @('add', '--', 'src', 'Neko.example.toml')
 Invoke-Native git @('rm', '--ignore-unmatch', '--', 'opensteamtool.example.toml')
 & git diff --cached --quiet
 if ($LASTEXITCODE -eq 1) {

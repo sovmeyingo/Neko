@@ -9,7 +9,7 @@ level = "debug"
 
 [manifest]
 # Which upstream API to query for depot manifest request codes.
-#   "neko" → https://manifest.opensteamtool.com/{gid}   (default)
+#   "neko" → Neko manifest service (default)
 #   "wudrm"         → http://gmrc.wudrm.com/manifest/{gid} (recommended for China users)
 #   "steamrun"      → https://manifest.steam.run/api/manifest/{gid}
 # If <Steam>/config/stplug-in/manifest.lua defines fetch_manifest_code(gid) or
@@ -78,7 +78,7 @@ enabled = true
 # max_mints_per_session = 0
 
 [stats]
-# Automatically query https://stats.opensteamtool.com/{appid} for a recommended
+# Automatically query the configured stats service for a recommended
 # SteamID when no Lua setStat(appid, "steamid") override exists.
 # Priority: setStat > stats API when enabled and valid > hardcoded preset SteamID.
 enable_api = true
